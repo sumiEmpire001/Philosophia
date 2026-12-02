@@ -17,10 +17,10 @@ jobs:
       - name: Use runner Android SDK
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+          "$SDKMANAGER" 'platforms;android-36' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
       - run: bash tests/test-engine.sh
       - run: python3 tests/verify-quotes.py app/src/main/assets/quotes.json
       - name: Restore dedicated test signing key
@@ -28,7 +28,7 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: philosophia-daily-debug-signing-v1
-      - run: gradle --no-daemon :app:assembleDebug
+      - run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - name: Verify actual APK corpus and signature
         run: |
           python3 tests/verify-quotes.py app/build/outputs/apk/debug/app-debug.apk
@@ -51,11 +51,17 @@ jobs:
         with:
           name: Android-lint-report
           path: app/build/reports/lint-results-debug.html
+      - name: Upload unsigned Play release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Philosophia-Play-unsigned-AAB
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - name: Publish expanded APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.0.1.apk
-          gh release view v1.0.1-test >/dev/null 2>&1 || gh release create v1.0.1-test --prerelease --title 'Philosophia 1.0.1 — clean install' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Debug-signed clean-install package with a separate application ID; can coexist with older builds.' 
-          gh release upload v1.0.1-test Philosophia-v1.0.1.apk --clobber
+          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.1.0.apk
+          gh release view v1.1.0-test >/dev/null 2>&1 || gh release create v1.1.0-test --prerelease --title 'Philosophia 1.1.0 — clean install' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Debug-signed clean-install package with a separate application ID; can coexist with older builds.' 
+          gh release upload v1.1.0-test Philosophia-v1.1.0.apk --clobber
