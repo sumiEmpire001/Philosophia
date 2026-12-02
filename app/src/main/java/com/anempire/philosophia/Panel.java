@@ -6,7 +6,7 @@ final class Panel {
  Panel(Context c,Store s,boolean popup,Runnable close){this.c=c;this.s=s;this.popup=popup;this.close=close;root=column();root.setPadding(dp(18),dp(18),dp(18),dp(18));root.setBackground(bg(CREAM,22));render();}
  int dp(int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  GradientDrawable bg(int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(r));return d;}
- LinearLayout column(){LinearLayout l=new LinearLayout(c);l.setOrientation(1);return l;}
+ LinearLayout column(){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);return l;}
  TextView text(String str,int size,int color){TextView t=new TextView(c);t.setText(str);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(5),0,dp(5));return t;}
  void add(LinearLayout l,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);l.addView(v,p);}
  void title(LinearLayout l,String str){TextView t=text(str,25,INK);t.setTypeface(Typeface.SERIF);add(l,t);}
