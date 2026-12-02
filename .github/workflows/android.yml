@@ -1,6 +1,7 @@
 name: Build Philosophia APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +22,12 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: bash tests/test-engine.sh
+      - run: python3 tests/verify-quotes.py app/src/main/assets/quotes.json
       - run: gradle --no-daemon :app:assembleDebug
+      - name: Verify actual APK corpus and signature
+        run: |
+          python3 tests/verify-quotes.py app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Philosophia-Android-APK
@@ -35,11 +41,11 @@ jobs:
         with:
           name: Android-lint-report
           path: app/build/reports/lint-results-debug.html
-      - name: Publish test APK
+      - name: Publish expanded APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v0.1.0.apk
-          gh release view v0.1.0-test >/dev/null 2>&1 || gh release create v0.1.0-test --prerelease --title 'Philosophia 0.1.0 test' --notes 'Debug APK for testing. Six starter quotes. Android 10+.' 
-          gh release upload v0.1.0-test Philosophia-v0.1.0.apk --clobber
+          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.0.0.apk
+          gh release view v1.0.0-test >/dev/null 2>&1 || gh release create v1.0.0-test --prerelease --title 'Philosophia 1.0.0' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Debug-signed.' 
+          gh release upload v1.0.0-test Philosophia-v1.0.0.apk --clobber
