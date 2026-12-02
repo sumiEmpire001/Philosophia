@@ -19,6 +19,20 @@ final class Panel {
  }else renderQuizBody(st);
  footer();}
  void renderQuiz(){preview=false;details=false;root.removeAllViews();add(root,text("✦  P H I L O S O P H I A",12,INK));title(root,"Memory challenge");renderQuizBody(s.stage());footer();}
- void renderQuizBody(int st){int quiz=Math.min(st,3);if(st>=4&&!s.allDay()){add(root,text("You've finished today's learning.",18,INK));return;}if(!message.isEmpty())add(root,text(message,14,INK));String prompt=quiz==0?s.q("q").replaceFirst("(?i)"+java.util.regex.Pattern.quote(s.q("blank")),"________"):quiz==1?"Who is the author of today's quote?":quiz==2?"Write the whole quote from memory.":"Final recall: write the quote and author, without hints.";add(root,text(prompt,21,INK));EditText a=edit(root,quiz==0?"Missing word":quiz==1?"Philosopher's name":"Complete quote");EditText author=quiz==3?edit(root,"Philosopher's name"):null;button(root,"Check answer",()->{if(!displayDate.equals(java.time.LocalDate.now().toString())){message="A new day has begun.";render();return;}if(Learning.correct(quiz,a.getText().toString(),author==null?"":author.getText().toString(),s.q("q"),s.q("a"),s.q("blank"))){s.advance();message="Correct. Well done!";((InputMethodManager)c.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(a.getWindowToken(),0);if(popup){Toast.makeText(c,st>=3?"Wisdom mastered!":"Correct! Next challenge later.",Toast.LENGTH_LONG).show();close.run();}else if(s.stage()==4)render();else renderQuiz();}else{message="Not quite. Try again, or review the quote.";Toast.makeText(c,message,Toast.LENGTH_SHORT).show();}});button(root,"Review quote / save image",()->{preview=true;render();});}
+ void renderQuizBody(int st){
+ int quiz=Math.min(st,3);if(st>=4&&!s.allDay()){add(root,text("You've finished today's learning.",18,INK));return;}
+ if(!message.isEmpty())add(root,text(message,14,INK));
+ String quote=s.q("q"),author=s.q("a"),blank=s.q("blank");
+ String prompt=quiz==0?quote.replaceFirst("(?i)"+java.util.regex.Pattern.quote(blank),"________"):quiz==1?"Who is the author of today's quote?":quiz==2?"Which is today's exact quote?":"Which quote and philosopher are correctly matched?";
+ add(root,text(prompt,21,INK));
+ String correct=quiz==0?blank:quiz==1?author:quiz==2?quote:quote+" — "+author;
+ LinkedHashSet<String> choices=new LinkedHashSet<>();choices.add(correct);
+ ArrayList<Integer> ids=new ArrayList<>();for(int i=0;i<s.quotes.length();i++)ids.add(i);Collections.shuffle(ids);
+ for(int i:ids){org.json.JSONObject other=s.quotes.optJSONObject(i);if(other==null)continue;String candidate=quiz==0?other.optString("blank"):quiz==1?other.optString("a"):quiz==2?other.optString("q"):quote+" — "+other.optString("a");if(!candidate.isEmpty())choices.add(candidate);if(choices.size()==4)break;}
+ if(quiz==0)for(String word:new String[]{"wisdom","reason","virtue","truth","knowledge"}){if(choices.size()==4)break;choices.add(word);}
+ ArrayList<String> options=new ArrayList<>(choices);Collections.shuffle(options);
+ for(String option:options)button(root,option,()->{if(!displayDate.equals(java.time.LocalDate.now().toString())){message="A new day has begun.";render();return;}if(option.equals(correct)){s.advance();message="Correct. Well done!";if(popup){Toast.makeText(c,st>=3?"Wisdom mastered!":"Correct! Next challenge later.",Toast.LENGTH_LONG).show();close.run();}else if(s.stage()==4)render();else renderQuiz();}else{message="Not quite. Review the quote and try again.";Toast.makeText(c,message,Toast.LENGTH_LONG).show();}});
+ button(root,"Review quote / save image",()->{preview=true;render();});
+ }
  void footer(){if(popup){button(root,"Snooze 15 minutes",()->{s.snooze();close.run();});button(root,"Dismiss / continue phone use",close);}}
 }
