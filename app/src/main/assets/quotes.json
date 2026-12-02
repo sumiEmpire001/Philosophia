@@ -1,0 +1,74 @@
+[
+  {
+    "q": "The unexamined life is not worth living.",
+    "a": "Socrates",
+    "dates": "c. 470–399 BCE",
+    "school": "Ancient Greek philosophy",
+    "work": "Plato, Apology, 38a",
+    "url": "https://en.wikisource.org/wiki/The_Dialogues_of_Plato_(Jowett)/Apology",
+    "origin": "In Plato’s account of Socrates’ trial in 399 BCE, Socrates defends his practice of questioning himself and others. The words survive through Plato, not a written work by Socrates himself. English translation: Benjamin Jowett.",
+    "bio": "Socrates taught through dialogue in Athens. He left no known written works; his questioning method influenced Plato and much of Western philosophy. He was sentenced to death by an Athenian jury.",
+    "meaning": "A meaningful life requires reflection: examine your beliefs, decisions and values rather than accepting them without question.",
+    "blank": "unexamined"
+  },
+  {
+    "q": "Men are disturbed not by things, but by the views which they take of things.",
+    "a": "Epictetus",
+    "dates": "c. 50–135 CE",
+    "school": "Stoicism",
+    "work": "Enchiridion, §5",
+    "url": "https://www.gutenberg.org/files/45109/45109-h/45109-h.htm",
+    "origin": "This line occurs in the fifth section of the Enchiridion, a handbook compiled from Epictetus’s teachings by his student Arrian. Wording follows the Elizabeth Carter translation tradition.",
+    "bio": "Born enslaved in Hierapolis, Epictetus later gained freedom and taught philosophy in Rome and Nicopolis. His teaching emphasized judgment, character and what is within our control.",
+    "meaning": "Distinguish events from your judgments about them. You may not control what happens, but you can work on how you respond.",
+    "blank": "views"
+  },
+  {
+    "q": "I think, therefore I am.",
+    "a": "René Descartes",
+    "dates": "1596–1650",
+    "school": "Rationalism",
+    "work": "Principles of Philosophy, Part I, §7",
+    "url": "https://www.gutenberg.org/cache/epub/4391/pg4391.html",
+    "origin": "Descartes searched for a belief that could withstand radical doubt. The formulation appears in his Discourse on Method (1637) and in his Principles of Philosophy (1644).",
+    "bio": "Descartes was a French philosopher and mathematician whose method of systematic doubt and work in analytic geometry helped shape modern philosophy and mathematics.",
+    "meaning": "Even doubting your own existence demonstrates that thinking is taking place, providing a starting point for knowledge.",
+    "blank": "think"
+  },
+  {
+    "q": "Studies serve for delight, for ornament, and for ability.",
+    "a": "Francis Bacon",
+    "dates": "1561–1626",
+    "school": "Empiricism",
+    "work": "Essays, Of Studies (1625)",
+    "url": "https://www.gutenberg.org/files/56463/56463-h/56463-h.htm",
+    "origin": "In his essay Of Studies, Bacon describes the pleasures and practical uses of reading and the importance of balancing study with experience.",
+    "bio": "Bacon was an English philosopher, essayist and statesman who advocated systematic observation and inquiry in the study of nature.",
+    "meaning": "Learning can enrich private life, improve conversation and strengthen practical judgment.",
+    "blank": "ability"
+  },
+  {
+    "q": "Over himself, over his own body and mind, the individual is sovereign.",
+    "a": "John Stuart Mill",
+    "dates": "1806–1873",
+    "school": "Liberalism · Utilitarianism",
+    "work": "On Liberty, Chapter I (1859)",
+    "url": "https://www.gutenberg.org/files/34901/34901-h/34901-h.htm",
+    "origin": "Mill develops the harm principle in the opening chapter of On Liberty, defending individual freedom while allowing limits to prevent harm to others.",
+    "bio": "Mill was a British philosopher and economist who wrote on liberty, ethics, representative government and women’s equality.",
+    "meaning": "Individuals should generally direct their own lives, provided their actions do not harm others.",
+    "blank": "sovereign"
+  },
+  {
+    "q": "The best way of avenging thyself is not to become like the wrong-doer.",
+    "a": "Marcus Aurelius",
+    "dates": "121–180 CE",
+    "school": "Stoicism",
+    "work": "Meditations, Book VI, §6 (Long translation tradition)",
+    "url": "https://www.gutenberg.org/files/15877/15877-h/15877-h.htm",
+    "origin": "This wording is presented in the introduction to George Long’s edition of Meditations, referring to a maxim in Book VI about refusing to imitate wrongdoing.",
+    "bio": "Marcus Aurelius was a Roman emperor and Stoic thinker. His private philosophical notes, written in Greek, became known as Meditations.",
+    "meaning": "When someone acts badly, protect your own character instead of returning the same behavior.",
+    "blank": "wrong-doer"
+  }
+]

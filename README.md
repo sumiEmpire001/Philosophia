@@ -1,5 +1,9 @@
 # Philosophia — Daily Wisdom
 
-Native Android prototype for daily philosophy quote learning. Android 10+. One quote daily, popup memory challenges, author and source details, adjustable reminder settings, PNG quote card export. Six starter quotes; the 1,000-quote collection remains incomplete.
+Native Java Android prototype (Android 10+). One quote each day, four-stage recall, floating quizzes, quote origin and biography, save/share PNG, adjustable reminders.
 
-Build with JDK 17, Android SDK 35 and Gradle 8.9: `gradle :app:assembleDebug`. Debug APK is for testing only. Enable overlay permission and optional Usage Access from Settings. Reminders may be affected by device battery management and Android restrictions. Popups are dismissible. Android device testing is required.
+Build: JDK 17, Android SDK 35, Gradle 8.9. Run bash tests/test-engine.sh and gradle :app:assembleDebug. Debug APK: app/build/outputs/apk/debug/app-debug.apk. The Actions workflow uploads it as an artifact.
+
+Enable display over other apps and optional Usage Access in Settings, choose schedule, then enable monitoring. Popups are always dismissible. No cloud service is needed. After reboot or force-stop, reopen and enable monitoring. Android background restrictions and battery management can affect reminders; app detection is best-effort. Sensitive app exclusions are not comprehensive. Device testing is required.
+
+Six sourced starter quotes, not the intended 1,000-quote collection. Debug signing is intended for testing; Android build and device behavior have not yet been verified.
