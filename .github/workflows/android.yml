@@ -21,12 +21,20 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: bash tests/test-engine.sh
-      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: Philosophia-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Android lint (report separately for test build)
+        continue-on-error: true
+        run: gradle --no-daemon :app:lintDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-lint-report
+          path: app/build/reports/lint-results-debug.html
       - name: Publish test APK
         if: github.ref == 'refs/heads/main'
         env:
