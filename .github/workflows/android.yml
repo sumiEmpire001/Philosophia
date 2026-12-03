@@ -62,6 +62,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.1.0.apk
-          gh release view v1.1.0-test >/dev/null 2>&1 || gh release create v1.1.0-test --prerelease --title 'Philosophia 1.1.0 — clean install' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Debug-signed clean-install package with a separate application ID; can coexist with older builds.' 
-          gh release upload v1.1.0-test Philosophia-v1.1.0.apk --clobber
+          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.2.0.apk
+          gh release view v1.2.0-test >/dev/null 2>&1 || gh release create v1.2.0-test --prerelease --title 'Philosophia 1.2.0 — scheduled popups' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Debug-signed clean-install package with a separate application ID; can coexist with older builds.' 
+          gh release upload v1.2.0-test Philosophia-v1.2.0.apk --clobber
