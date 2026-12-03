@@ -33,6 +33,14 @@ jobs:
         run: |
           python3 tests/verify-quotes.py app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify update signing against published 1.2.0
+        run: |
+          curl -fL --retry 3 https://github.com/sumiEmpire001/Philosophia/releases/download/v1.2.0-test/Philosophia-v1.2.0.apk -o /tmp/previous.apk
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          old=$("$signer" verify --print-certs /tmp/previous.apk | grep 'certificate SHA-256 digest' | sort)
+          new=$("$signer" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep 'certificate SHA-256 digest' | sort)
+          test -n "$old" && test "$old" = "$new"
+          echo "Signing certificates match previous release"
       - name: Verify clean install package metadata
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | tee /tmp/badging.txt
@@ -62,6 +70,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.2.0.apk
-          gh release view v1.2.0-test >/dev/null 2>&1 || gh release create v1.2.0-test --prerelease --title 'Philosophia 1.2.0 — scheduled popups' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Debug-signed clean-install package with a separate application ID; can coexist with older builds.' 
-          gh release upload v1.2.0-test Philosophia-v1.2.0.apk --clobber
+          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.3.0.apk
+          gh release view v1.3.0-test >/dev/null 2>&1 || gh release create v1.3.0-test --prerelease --title 'Philosophia 1.3.0 — wisdom in practice' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, four multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Same package as 1.2.0; signing compatibility checked before publication. Adds daily philosophical concepts, reflection journal, favorites and answer statistics.' 
+          gh release upload v1.3.0-test Philosophia-v1.3.0.apk --clobber

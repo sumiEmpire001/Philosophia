@@ -9,6 +9,12 @@ final class Store {
  Store(Context c){this.c=c;p=c.getSharedPreferences("philosophia",0);try(InputStream in=c.getAssets().open("quotes.json")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);quotes=new JSONArray(out.toString(StandardCharsets.UTF_8.name()));}catch(Exception e){throw new IllegalStateException(e);} rollover();}
  void rollover(){String d=LocalDate.now().toString();if(!p.contains("firstDate"))p.edit().putString("firstDate",d).apply();if(!d.equals(p.getString("date","")))p.edit().putString("date",d).putInt("stage",0).putLong("last",0).putLong("snooze",0).putLong("nextQuiz",0).putBoolean("seen",false).apply();}
  JSONObject quote(){rollover();return quotes.optJSONObject(Learning.index(LocalDate.parse(p.getString("firstDate",LocalDate.now().toString())),LocalDate.now(),quotes.length()));}
+ JSONObject concept(){return Concepts.today(c,java.time.LocalDate.now().toEpochDay()-LocalDate.parse(p.getString("firstDate",LocalDate.now().toString())).toEpochDay());}
+ boolean favorite(){return p.getBoolean("favorite-"+Learning.index(LocalDate.parse(p.getString("firstDate",LocalDate.now().toString())),LocalDate.now(),quotes.length()),false);}
+ void toggleFavorite(){p.edit().putBoolean("favorite-"+Learning.index(LocalDate.parse(p.getString("firstDate",LocalDate.now().toString())),LocalDate.now(),quotes.length()),!favorite()).apply();}
+ String journal(){return p.getString("journal-"+p.getString("date",""),"");}
+ void journal(String text){rollover();p.edit().putString("journal-"+p.getString("date",""),text).apply();}
+ void recordAnswer(boolean correct){p.edit().putInt("attempts",p.getInt("attempts",0)+1).putInt("correctAnswers",p.getInt("correctAnswers",0)+(correct?1:0)).apply();}
  String q(String k){return quote().optString(k);}
  int stage(){rollover();return p.getInt("stage",0);}
  boolean allDay(){return p.getBoolean("allDay",false);}
