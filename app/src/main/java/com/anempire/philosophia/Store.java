@@ -16,13 +16,17 @@ final class Store {
  void journal(String text){rollover();p.edit().putString("journal-"+p.getString("date",""),text).apply();}
  void recordAnswer(boolean correct){p.edit().putInt("attempts",p.getInt("attempts",0)+1).putInt("correctAnswers",p.getInt("correctAnswers",0)+(correct?1:0)).apply();}
  String q(String k){return quote().optString(k);}
+ int quoteIndex(){return Learning.index(LocalDate.parse(p.getString("firstDate",LocalDate.now().toString())),LocalDate.now(),quotes.length());}
+ int reviewIndex(){long today=LocalDate.now().toEpochDay();int best=-1;long earliest=Long.MAX_VALUE;for(int i=0;i<quotes.length();i++){long due=p.getLong("review-due-"+i,Long.MAX_VALUE);if(due<=today&&due<earliest){best=i;earliest=due;}}return best;}
+ void reviewResult(int idx,boolean correct){if(idx!=reviewIndex())return;int level=p.getInt("review-level-"+idx,0);int next=correct?Math.min(4,level+1):0;long gap=correct?Learning.reviewGap(next):1;p.edit().putInt("review-level-"+idx,next).putLong("review-due-"+idx,LocalDate.now().toEpochDay()+gap).putInt("reviews",p.getInt("reviews",0)+1).apply();}
+ int streak(){LocalDate d=LocalDate.now();if(!p.getBoolean("mastered-"+d,false))d=d.minusDays(1);int n=0;while(n<1000&&p.getBoolean("mastered-"+d,false)){n++;d=d.minusDays(1);}return n;}
  int stage(){rollover();return p.getInt("stage",0);}
  boolean allDay(){return p.getBoolean("allDay",false);}
  long nextQuiz(){rollover();return p.getLong("nextQuiz",0);}
  boolean due(){rollover();return Learning.quizDue(p.getBoolean("seen",false),stage(),allDay(),System.currentTimeMillis(),nextQuiz(),p.getLong("snooze",0))&&inHours();}
  boolean inHours(){LocalTime t=LocalTime.now();return Learning.within(t.getHour()*60+t.getMinute(),p.getInt("start",420),p.getInt("end",1320));}
  String nextLabel(){long due=nextQuiz();return due==0?"After the first quote reminder":java.time.Instant.ofEpochMilli(due).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("h:mm a"));}
- boolean advance(int expected){int st=stage();if(st!=expected||!due())return false;long now=System.currentTimeMillis();SharedPreferences.Editor e=p.edit().putLong("nextQuiz",Learning.nextDue(now,p.getInt("interval",90))).putLong("last",now);if(st<4){e.putInt("stage",st+1);if(st==3&&!p.getBoolean("mastered-"+p.getString("date",""),false))e.putBoolean("mastered-"+p.getString("date",""),true).putInt("total",p.getInt("total",0)+1);}e.apply();return true;}
+ boolean advance(int expected){int st=stage();if(st!=expected||!due())return false;long now=System.currentTimeMillis();SharedPreferences.Editor e=p.edit().putLong("nextQuiz",Learning.nextDue(now,p.getInt("interval",90))).putLong("last",now);if(st<6){e.putInt("stage",st+1);if(st==5&&!p.getBoolean("mastered-"+p.getString("date",""),false))e.putBoolean("mastered-"+p.getString("date",""),true).putInt("total",p.getInt("total",0)+1);}if(st==5){int idx=quoteIndex();e.putInt("review-level-"+idx,0).putLong("review-due-"+idx,LocalDate.now().toEpochDay()+1);}e.apply();return true;}
  void seen(){rollover();if(!p.getBoolean("seen",false))p.edit().putBoolean("seen",true).putLong("nextQuiz",Learning.nextDue(System.currentTimeMillis(),p.getInt("interval",90))).apply();else if(!p.contains("nextQuiz"))p.edit().putLong("nextQuiz",Learning.nextDue(System.currentTimeMillis(),p.getInt("interval",90))).apply();}
  void shown(){p.edit().putLong("last",System.currentTimeMillis()).apply();}
  void snooze(){p.edit().putLong("snooze",System.currentTimeMillis()+15*60000L).apply();}
