@@ -3,5 +3,15 @@ android {
     namespace 'com.anempire.philosophia'
     compileSdk 36
     defaultConfig { applicationId 'com.anempire.philosophia.daily'; minSdk 29; targetSdk 36; versionCode 7; versionName '1.4.0' }
+    signingConfigs {
+        if (System.getenv('PHILOSOPHIA_KEYSTORE')) {
+            debug {
+                storeFile file(System.getenv('PHILOSOPHIA_KEYSTORE'))
+                storePassword System.getenv('PHILOSOPHIA_STORE_PASSWORD')
+                keyAlias System.getenv('PHILOSOPHIA_KEY_ALIAS')
+                keyPassword System.getenv('PHILOSOPHIA_KEY_PASSWORD')
+            }
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

@@ -23,30 +23,50 @@ jobs:
           gradle-version: '8.11.1'
       - run: bash tests/test-engine.sh
       - run: python3 tests/verify-quotes.py app/src/main/assets/quotes.json
-      - name: Restore dedicated test signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: philosophia-daily-debug-signing-v1
-      - run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
+      - name: Restore original signing key from protected secrets
+        id: signing
+        env:
+          KEY_B64: ${{ secrets.PHILOSOPHIA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEY_B64" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Original signing key unavailable; verification-only build, no APK publication."
+          else
+            umask 077
+            printf '%s' "$KEY_B64" | base64 --decode > "$RUNNER_TEMP/philosophia-signing.jks"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compile APK and unsigned Play bundle
+        env:
+          PHILOSOPHIA_KEYSTORE: ${{ steps.signing.outputs.available == 'true' && format('{0}/philosophia-signing.jks', runner.temp) || '' }}
+          PHILOSOPHIA_STORE_PASSWORD: ${{ secrets.PHILOSOPHIA_STORE_PASSWORD }}
+          PHILOSOPHIA_KEY_ALIAS: ${{ secrets.PHILOSOPHIA_KEY_ALIAS }}
+          PHILOSOPHIA_KEY_PASSWORD: ${{ secrets.PHILOSOPHIA_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - name: Verify actual APK corpus and signature
         run: |
           python3 tests/verify-quotes.py app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
       - name: Verify update signing against published 1.2.0
+        id: compatibility
         run: |
           curl -fL --retry 3 https://github.com/sumiEmpire001/Philosophia/releases/download/v1.2.0-test/Philosophia-v1.2.0.apk -o /tmp/previous.apk
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           old=$("$signer" verify --print-certs /tmp/previous.apk | grep 'certificate SHA-256 digest' | sort)
           new=$("$signer" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep 'certificate SHA-256 digest' | sort)
-          test -n "$old" && test "$old" = "$new"
-          echo "Signing certificates match previous release"
+          if [ -n "$old" ] && [ "$old" = "$new" ]; then
+            echo "compatible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "compatible=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing mismatch: publication prohibited."
+          fi
       - name: Verify clean install package metadata
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | tee /tmp/badging.txt
           grep -F "package: name='com.anempire.philosophia.daily'" /tmp/badging.txt
           grep -F "sdkVersion:'29'" /tmp/badging.txt
       - uses: actions/upload-artifact@v4
+        if: steps.compatibility.outputs.compatible == 'true'
         with:
           name: Philosophia-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -65,8 +85,13 @@ jobs:
           name: Philosophia-Play-unsigned-AAB
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - name: Enforce final update gate
+        if: always() && steps.compatibility.outputs.compatible != 'true'
+        run: |
+          echo "::error::No update-compatible APK can be released without the original signing key."
+          exit 1
       - name: Publish expanded APK
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.compatibility.outputs.compatible == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
