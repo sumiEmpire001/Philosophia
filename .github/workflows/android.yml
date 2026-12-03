@@ -14,64 +14,54 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Use runner Android SDK
+      - name: Install Android SDK
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$SDKMANAGER" 'platforms;android-36' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
       - run: bash tests/test-engine.sh
       - run: python3 tests/verify-quotes.py app/src/main/assets/quotes.json
-      - name: Restore original signing key from protected secrets
-        id: signing
-        env:
-          KEY_B64: ${{ secrets.PHILOSOPHIA_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEY_B64" ]; then
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Original signing key unavailable; verification-only build, no APK publication."
-          else
-            umask 077
-            printf '%s' "$KEY_B64" | base64 --decode > "$RUNNER_TEMP/philosophia-signing.jks"
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Compile APK and unsigned Play bundle
-        env:
-          PHILOSOPHIA_KEYSTORE: ${{ steps.signing.outputs.available == 'true' && format('{0}/philosophia-signing.jks', runner.temp) || '' }}
-          PHILOSOPHIA_STORE_PASSWORD: ${{ secrets.PHILOSOPHIA_STORE_PASSWORD }}
-          PHILOSOPHIA_KEY_ALIAS: ${{ secrets.PHILOSOPHIA_KEY_ALIAS }}
-          PHILOSOPHIA_KEY_PASSWORD: ${{ secrets.PHILOSOPHIA_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
-      - name: Verify actual APK corpus and signature
-        run: |
-          python3 tests/verify-quotes.py app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
-      - name: Verify update signing against published 1.2.0
-        id: compatibility
-        run: |
-          curl -fL --retry 3 https://github.com/sumiEmpire001/Philosophia/releases/download/v1.2.0-test/Philosophia-v1.2.0.apk -o /tmp/previous.apk
-          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          old=$("$signer" verify --print-certs /tmp/previous.apk | grep 'certificate SHA-256 digest' | sort)
-          new=$("$signer" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep 'certificate SHA-256 digest' | sort)
-          if [ -n "$old" ] && [ "$old" = "$new" ]; then
-            echo "compatible=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "compatible=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Signing mismatch: publication prohibited."
-          fi
-      - name: Verify clean install package metadata
-        run: |
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | tee /tmp/badging.txt
-          grep -F "package: name='com.anempire.philosophia.daily'" /tmp/badging.txt
-          grep -F "sdkVersion:'29'" /tmp/badging.txt
-      - uses: actions/upload-artifact@v4
-        if: steps.compatibility.outputs.compatible == 'true'
+      - name: Restore dedicated Academy test signing key
+        uses: actions/cache@v4
         with:
-          name: Philosophia-Android-APK
+          path: ${{ runner.temp }}/academy-test.p12
+          key: philosophia-academy-test-signing-v1
+      - name: Create dedicated test key if absent
+        run: |
+          if [ ! -f "$RUNNER_TEMP/academy-test.p12" ]; then
+            keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/academy-test.p12" -storepass android -keypass android -alias academy -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Philosophia Academy Test"
+          fi
+      - name: Build fresh-install APK and unsigned AAB
+        env:
+          PHILOSOPHIA_KEYSTORE: ${{ runner.temp }}/academy-test.p12
+          PHILOSOPHIA_STORE_PASSWORD: android
+          PHILOSOPHIA_KEY_ALIAS: academy
+          PHILOSOPHIA_KEY_PASSWORD: android
+        run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
+      - name: Verify APK signature, package and corpus
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          python3 tests/verify-quotes.py "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee /tmp/badging.txt
+          grep -F "package: name='com.anempire.philosophia.academy'" /tmp/badging.txt
+          grep -F "sdkVersion:'29'" /tmp/badging.txt
+          grep -F "versionCode='8'" /tmp/badging.txt
+          python3 -c 'import zipfile,json; z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); a=json.loads(z.read("assets/concepts.json")); assert len(a)==30; assert len({x["term"] for x in a})==30; print("30 concept cards verified")'
+      - name: Publish fresh-install test APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-Academy-v1.4.1.apk
+          gh release view v1.4.1-test >/dev/null 2>&1 || gh release create v1.4.1-test --prerelease --title 'Philosophia Academy 1.4.1 — fresh install' --notes 'Android 10+. Separate package ID from older versions, so installs alongside them with independent progress. Test-signed; not an in-place update or Play release. 1000 quotes, 30 concepts, 12 schools and six scheduled quiz stages. Physical-device testing pending.'
+          gh release upload v1.4.1-test Philosophia-Academy-v1.4.1.apk --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Philosophia-Academy-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - name: Android lint (report separately for test build)
+      - name: Android lint report
         continue-on-error: true
         run: gradle --no-daemon :app:lintDebug
       - uses: actions/upload-artifact@v4
@@ -79,22 +69,7 @@ jobs:
         with:
           name: Android-lint-report
           path: app/build/reports/lint-results-debug.html
-      - name: Upload unsigned Play release bundle
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: Philosophia-Play-unsigned-AAB
           path: app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-      - name: Enforce final update gate
-        if: always() && steps.compatibility.outputs.compatible != 'true'
-        run: |
-          echo "::error::No update-compatible APK can be released without the original signing key."
-          exit 1
-      - name: Publish expanded APK
-        if: github.ref == 'refs/heads/main' && steps.compatibility.outputs.compatible == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Philosophia-v1.4.0.apk
-          gh release view v1.4.0-test >/dev/null 2>&1 || gh release create v1.4.0-test --prerelease --title 'Philosophia 1.4.0 — philosophy academy' --notes 'Android 10+. 1,000 offline quotes from 26 thinkers, six scheduled multiple-choice learning stages, popup learning and image saving. Catalog attributions are not all independently verified. Same package as 1.2.0; signing compatibility checked before publication. Adds daily philosophical concepts, reflection journal, favorites and answer statistics.' 
-          gh release upload v1.4.0-test Philosophia-v1.4.0.apk --clobber

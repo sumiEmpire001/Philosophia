@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.anempire.philosophia'
     compileSdk 36
-    defaultConfig { applicationId 'com.anempire.philosophia.daily'; minSdk 29; targetSdk 36; versionCode 7; versionName '1.4.0' }
+    defaultConfig { applicationId 'com.anempire.philosophia.academy'; minSdk 29; targetSdk 36; versionCode 8; versionName '1.4.1' }
     signingConfigs {
         if (System.getenv('PHILOSOPHIA_KEYSTORE')) {
             debug {

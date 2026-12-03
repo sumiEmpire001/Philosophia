@@ -18,3 +18,5 @@ Version 1.3.0 retains the package ID and existing SharedPreferences; adds 30 ori
 
 ## Update signing recovery
 The 1.2.0 public APK certificate SHA-256 is 57f4746487424516ad0aaca8c1052119674390b98144fa27a03915064b8e5310. GitHub logs show the original debug-keystore cache was not saved. Do not generate a replacement key and represent it as an update. If the original keystore is recovered, configure repository Actions secrets PHILOSOPHIA_KEYSTORE_BASE64, PHILOSOPHIA_STORE_PASSWORD, PHILOSOPHIA_KEY_ALIAS and PHILOSOPHIA_KEY_PASSWORD via GitHub settings. The workflow verifies the previous APK signature and suppresses APK upload and publication on mismatch. No private signing key belongs in Git or chat. If the original is unrecoverable, a separately authorized migration and permanent new signing key are required. The public certificate alone cannot recover the private key.
+
+1.4.1: user-authorized fresh-install Academy test edition, package com.anempire.philosophia.academy. Independent progress; no old app uninstall required. Dedicated test key cached at an explicit path. Cache is not permanent production signing. Older package signing recovery remains unresolved.
